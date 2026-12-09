@@ -7,6 +7,7 @@ RUN_DIR = config["run_dir"]
 # workflow.basedir is the repo root even inside an included module.
 sys.path.insert(0, os.path.join(workflow.basedir, "modules", "_shared"))
 from workflow_version import workflow_version
+from search_database import search_fasta_path
 
 
 def search_space_detection_inputs(wildcards):
@@ -69,7 +70,8 @@ rule add_annotations_to_qfeatures:
 # the checkpoint proxy per-module, and only build_conduit branches on it.
 checkpoint check_database_empty:
   input:
-    database_fasta = os.path.join(RUN_DIR, "database_resources/database.fasta")
+    # The shared all-of-UniProt FASTA for uniprot_all; only its first line is read.
+    database_fasta = search_fasta_path(config)
   output:
     status = os.path.join(RUN_DIR, "database_resources/.database_status")
   run:

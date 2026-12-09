@@ -34,6 +34,17 @@ run_name:
 #   hapiid               HAPiID marker-gene profiling → greedy genome selection
 #                        (the old names "hapid"/"unipept_hapid" are still accepted as
 #                         deprecated aliases; on-disk cache/resource paths keep "hapid")
+#   uniprot_all          all of UniProtKB (SwissProt + TrEMBL), no selection — the
+#                        unreduced baseline for unipept_peptidotyping/unipept_hapiid.
+#                        Needs diann_search_mode: infinidia and a lot of RAM; see the
+#                        UNIPROT_ALL section below.
+#
+# Each protein source has selection methods and an unreduced baseline:
+#   source               selection methods                       no selection
+#   UniProt              unipept_peptidotyping, unipept_hapiid   uniprot_all
+#   your genome FASTAs   hapiid, genome_peptidotyping            genomes
+#   an MGnify catalog    the same, with genome_download_source   genomes, with
+#                        mgnify                                  genome_download_source mgnify
 search_space_method: ncbi_taxonomy_id
 # Sample annotation file (relative to experiment dir).
 # NOTE: build_conduit.smk hardcodes input/sample_annotation.txt and ignores this
@@ -339,6 +350,30 @@ hapiid_hmm_profiles: "resources/hapid/ribP_elonF_profiles_refined_manually.hmm"
 hapiid_percent_spectra: 80
 
 
+# =============================================================================
+#  UNIPROT_ALL
+#  Used by: uniprot_all
+# =============================================================================
+# The method searches one FASTA of every UniProtKB entry (~200M proteins,
+# ~100 GB), written once from uniprot_entries.tsv.lz4 in
+# peptidotyping_resource_dir, the table the UMGAP index build downloads. So it
+# searches the same UniProt release the peptidotyping methods select from
+# (relnotes.txt in that directory names it), and needs no separate download.
+#
+# Requirements:
+#   - diann_search_mode: infinidia (the Snakefile refuses anything else)
+#   - RAM: DIA-NN's InfinDIA loads every protein in the FASTA into memory, so
+#     plan on a host with several hundred GB
+#   - append_additional_proteome_id / append_additional_ncbi_taxa_id unset:
+#     every proteome, host included, is already in the database
+#
+# Only the proteins the search matches are tabulated: protein_info.txt,
+# taxonomy.txt and the conduit's database slot cover the matched accessions,
+# not all of UniProt. Per-taxon protein coverage metrics are relative to
+# matched entries, not whole proteomes.
+#
+# Where the FASTA lives. null = <peptidotyping_resource_dir>/uniprot_all.fasta.
+uniprot_all_fasta: null
 # =============================================================================
 #  Genome / bakta annotation
 #  Used by: genomes · hapid · genome_peptidotyping

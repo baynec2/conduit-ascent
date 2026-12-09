@@ -56,6 +56,7 @@ ALLOWED_METHODS = [
     "metaphlan",
     "hapiid",
     "genome_peptidotyping",
+    "uniprot_all",
    # "16S"
 ]
 # Checking that the method is allowed.
@@ -100,6 +101,26 @@ for _new_key, _old_key in _HAPIID_KEY_ALIASES.items():
         config[_old_key] = config[_new_key]
 if METHOD not in ALLOWED_METHODS:
     raise ValueError(f"Method '{METHOD}' not allowed. Must be one of: {', '.join(ALLOWED_METHODS)}")
+# uniprot_all searches every UniProtKB entry. Two settings make no sense with
+# it, and silently ignoring either would misdescribe the run:
+#   - the standard main search builds a predicted library for every peptide in
+#     the database, which for all of UniProt is not buildable; InfinDIA is the
+#     mode built for search spaces this size.
+#   - the append_* keys add a host proteome, which is already in the database.
+if METHOD == "uniprot_all":
+    if config.get("diann_search_mode", "standard") != "infinidia":
+        raise ValueError(
+            "search_space_method 'uniprot_all' needs diann_search_mode: infinidia. "
+            "A predicted spectral library for all of UniProtKB cannot be built, "
+            "so the standard main search is not an option."
+        )
+    _appended = [k for k in ("append_additional_proteome_id", "append_additional_ncbi_taxa_id")
+                 if config.get(k) not in (None, False, "FALSE", "False", "false", "")]
+    if _appended:
+        raise ValueError(
+            f"{', '.join(_appended)} cannot be used with search_space_method 'uniprot_all': "
+            "every UniProtKB proteome, host included, is already in the database."
+        )
 
 ################################################################################
 # DIA-NN preflight
@@ -270,6 +291,9 @@ module mgnify_download:
 module ncbi_search_space:
   snakefile: "modules/search_space/ncbi_taxonomy/ncbi_taxonomy.smk"
   config: config
+module uniprot_all:
+  snakefile: "modules/search_space/uniprot_all/uniprot_all.smk"
+  config: config
 module uniprot_proteome_ids_search_space:
   snakefile: "modules/search_space/uniprot_proteome_ids/uniprot_proteome_ids.smk"
   config: config
@@ -312,9 +336,10 @@ rule all:
         # NOT be required — build_conduit's checkpoint branch resolves to an
         # empty conduit without a DIA-NN search. Listing only the always-present
         # database artifacts keeps `all` satisfiable in both cases.
+        # uniprot_all searches a shared FASTA outside the run directory (see
+        # modules/_shared/search_database.py), so it has no per-run copy.
         expand(os.path.join(RUN_DIR, "database_resources/{file}"),
-               file=[
-                   "database.fasta",
+               file=([] if METHOD == "uniprot_all" else ["database.fasta"]) + [
                    #"proteome_ids.txt",
                    "taxonomy.txt",
                    "protein_info.txt",
@@ -378,6 +403,25 @@ if config["search_space_method"] == "ncbi_taxonomy_id":
     use rule * from uniprot_proteome_ids_search_space
     use rule * from database_processing
     use rule * from diann
+    use rule * from uniprot_annotation
+    use rule * from eggnogmapper_annotation
+    use rule * from external_annotation
+
+
+# All of UniProtKB, no search-space reduction: the unreduced baseline for the
+# UniProt-based selection methods. Its own module builds protein_info.txt and
+# the detected-protein resources from the matched proteins only, so the two
+# rules that would read the whole database are excluded.
+#
+# The trailing comments on the two `exclude` lines are load-bearing: Snakemake
+# 9.23's parser does not end a `use rule ... exclude X` statement at a bare
+# newline, so without them the next line is parsed as part of the statement
+# and the Snakefile fails with "Expecting at most one 'as' or 'with' statement".
+if config["search_space_method"] == "uniprot_all":
+    use rule * from shared_unipept_resources
+    use rule * from uniprot_all
+    use rule * from database_processing exclude get_protein_info_from_fasta  # built by uniprot_all
+    use rule * from diann exclude extract_detected_proteins  # built by uniprot_all
     use rule * from uniprot_annotation
     use rule * from eggnogmapper_annotation
     use rule * from external_annotation

@@ -1,0 +1,10 @@
+# Integration test: uniprot_all (all of UniProtKB, no search-space reduction)
+# All other config is inherited from config/snakemake.yaml (auto-loaded by
+# the Snakefile) and the active profile (profiles/<hostname>/).
+#
+# Dry-run only in practice: a real run searches a ~100 GB FASTA and needs a
+# host with several hundred GB of RAM.
+experiment: integration_test
+run_name: uniprot_all
+search_space_method: uniprot_all
+diann_search_mode: infinidia

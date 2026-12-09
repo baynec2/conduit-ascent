@@ -4,6 +4,18 @@ All notable changes to conduit-ascent are recorded here. Versions follow
 [Semantic Versioning](https://semver.org/). Before 1.0.0, a minor version may change
 config keys or output formats; check this file before upgrading mid-study.
 
+## [Unreleased]
+
+### Added
+
+- `uniprot_all` search-space method: searches all of UniProtKB (Swiss-Prot + TrEMBL)
+  with no selection step, as the unreduced baseline for `unipept_peptidotyping` and
+  `unipept_hapiid`. The FASTA is written once from the UniProt entry table the UMGAP
+  build already downloads, so it covers the same release those methods select from.
+  It needs `diann_search_mode: infinidia` and a host with several hundred GB of RAM.
+  Taxonomy and protein tables cover only the matched proteins. New config key
+  `uniprot_all_fasta` (`null` = `<peptidotyping_resource_dir>/uniprot_all.fasta`).
+
 ## [0.1.1] - 2026-11-17
 
 ### Added

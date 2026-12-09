@@ -20,6 +20,10 @@ SAMPLES = list_samples(EXPERIMENT_DIR)
 # (diann_empirical_lib_subset); stages 2 and 3 always search and quantify every
 # run. With no subset configured this is the experiment's ms_files dir.
 from run_subset import run_subset_inputs
+# The FASTA every search reads: the per-run database.fasta, or the shared
+# all-of-UniProt FASTA for uniprot_all. See modules/_shared/search_database.py.
+from search_database import search_fasta_path
+SEARCH_FASTA = search_fasta_path(config)
 EMPIRICAL_LIB_MS_DIR, _, _ = run_subset_inputs(
     config, "diann_empirical_lib", EXPERIMENT_DIR, RUN_DIR, RAW_FILEPATHS, SAMPLES
 )
@@ -31,7 +35,7 @@ DIANN_QUANTS = os.path.join(DIANN_OUT, "quant_files")
 #################################################################################
 rule generate_diann_spectral_library:
     input:
-        fasta = os.path.join(RUN_DIR,"database_resources/database.fasta"),
+        fasta = SEARCH_FASTA,
         config_file = os.path.join(RUN_DIR,"config/diann_spectral_library_base.cfg")
     output:
         os.path.join(RUN_DIR,"database_resources/database.predicted.speclib")
@@ -75,7 +79,7 @@ if config.get("diann_search_mode", "standard") == "standard":
         input:
             raw_files_dir = EMPIRICAL_LIB_MS_DIR,
             spectral_library = os.path.join(RUN_DIR,"database_resources/database.predicted.speclib"),
-            fasta = os.path.join(RUN_DIR,"database_resources/database.fasta"),
+            fasta = SEARCH_FASTA,
             config_file = os.path.join(RUN_DIR,"config/run_diann.cfg")
         output:
             empirical_lib = os.path.join(DIANN_OUT, "empirical.parquet")
@@ -114,7 +118,7 @@ if config.get("diann_search_mode", "standard") == "standard":
     rule run_diann_search_one_raw:
         input:
             empirical_lib = os.path.join(DIANN_OUT, "empirical.parquet"),
-            fasta = os.path.join(RUN_DIR,"database_resources/database.fasta"),
+            fasta = SEARCH_FASTA,
             config_file = os.path.join(RUN_DIR,"config/run_diann.cfg"),
             raw = lambda w: raw_path_for_sample(EXPERIMENT_DIR, w.sample)
         output:
@@ -148,7 +152,7 @@ if config.get("diann_search_mode", "standard") == "standard":
                 sample=SAMPLES
             ),
             empirical_lib = os.path.join(DIANN_OUT, "empirical.parquet"),
-            fasta = os.path.join(RUN_DIR,"database_resources/database.fasta"),
+            fasta = SEARCH_FASTA,
             config_file = os.path.join(RUN_DIR,"config/run_diann.cfg"),
             raw_files_dir = os.path.join(EXPERIMENT_DIR,"input/ms_files")
         output:
@@ -189,7 +193,7 @@ else:  # infinidia — monolithic, see comment above
     rule run_diann_monolithic:
         input:
             raw_files_dir = os.path.join(EXPERIMENT_DIR,"input/ms_files"),
-            fasta = os.path.join(RUN_DIR,"database_resources/database.fasta"),
+            fasta = SEARCH_FASTA,
             config_file = os.path.join(RUN_DIR,"config/run_diann.cfg")
         output:
             diann_stats = os.path.join(DIANN_OUT, "diann.stats.tsv"),

@@ -10,6 +10,8 @@
 #      finest rank with aggregate peptide count >= min_peptides)
 #   2. FAM= tag injection on family-rank FASTA entries
 #   3. FAM= tag injection on genus-rank FASTA entries via the lineage join
+#   4-7. the uniprot_all awk scripts (modules/search_space/uniprot_all/scripts/),
+#      run from their own files rather than reproduced here
 #
 # Usage: bash tests/scripts/test_awk_pipelines.sh
 # Exits 0 on success, 1 on failure.
@@ -200,6 +202,77 @@ HHHHK
 EOF
 
 assert_eq_file "genus-rank FASTA + FAM= via lineage join" "$TMP/genus_fasta.expected" "$TMP/genus_fasta.actual"
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Tests 4-7: uniprot_all awk scripts, run from their files.
+# ─────────────────────────────────────────────────────────────────────────────
+UA_SCRIPTS="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/modules/search_space/uniprot_all/scripts"
+
+# taxons.tsv rows: id, name, rank, parent, valid
+printf '562\tEscherichia coli\tspecies\t561\t\n9606\tHomo sapiens\tspecies\t9605\t\n' > "$TMP/ua_taxons.tsv"
+# uniprot_entries rows: row id, accession, version, taxon, db, name, sequence, annotations
+{
+    printf '1\tP0A7V0\t1\t562\tswissprot\t30S ribosomal protein S2\tMATVSMRDML\t;GO:1\n'
+    printf '2\tA0A000\t3\t9606\ttrembl\tOdd OS=name\tMKKLLPT\t;;\n'
+    printf '3\tA0A001\t1\t999999\ttrembl\tOrphan protein\tMSTNPKPQRK\t;;\n'
+    printf '4\tA0A002\t1\t562\ttrembl\tEmpty protein\t\t;;\n'
+} > "$TMP/ua_entries.tsv"
+
+awk -F'\t' -f "$UA_SCRIPTS/entries_to_fasta.awk" "$TMP/ua_taxons.tsv" "$TMP/ua_entries.tsv" \
+    > "$TMP/ua.fasta.actual" 2> "$TMP/ua.fasta.log"
+cat > "$TMP/ua.fasta.expected" <<'FASTA'
+>sp|P0A7V0|P0A7V0 30S ribosomal protein S2 OS=Escherichia coli OX=562
+MATVSMRDML
+>tr|A0A000|A0A000 Odd name OS=Homo sapiens OX=9606
+MKKLLPT
+>tr|A0A001|A0A001 Orphan protein OS=unknown OX=999999
+MSTNPKPQRK
+FASTA
+assert_eq_file "uniprot_all entries to FASTA (sp and tr, OS= stripped from names, unknown taxon, empty skipped)" \
+    "$TMP/ua.fasta.expected" "$TMP/ua.fasta.actual"
+
+# Multi-line sequences, an unrequested record between two requested ones.
+cat > "$TMP/ua_multi.fasta" <<'FASTA'
+>sp|P0A7V0|P0A7V0 a OS=Escherichia coli OX=562
+MATV
+SMRD
+>tr|A0A000|A0A000 b OS=Homo sapiens OX=9606
+MKKL
+>tr|A0A001|A0A001 c OS=unknown OX=999999
+MSTN
+FASTA
+printf 'A0A001\nP0A7V0\nNOT_THERE\n' > "$TMP/ua_ids.txt"
+awk -f "$UA_SCRIPTS/select_fasta_by_accession.awk" "$TMP/ua_ids.txt" "$TMP/ua_multi.fasta" \
+    > "$TMP/ua_select.actual" 2> "$TMP/ua_select.log"
+cat > "$TMP/ua_select.expected" <<'FASTA'
+>sp|P0A7V0|P0A7V0 a OS=Escherichia coli OX=562
+MATV
+SMRD
+>tr|A0A001|A0A001 c OS=unknown OX=999999
+MSTN
+FASTA
+assert_eq_file "uniprot_all select FASTA records by accession" \
+    "$TMP/ua_select.expected" "$TMP/ua_select.actual"
+if grep -q "2 of 3 requested accessions found" "$TMP/ua_select.log"; then
+    report "uniprot_all select FASTA reports found of requested" pass
+else
+    report "uniprot_all select FASTA reports found of requested" fail
+    sed 's/^/    /' "$TMP/ua_select.log"
+fi
+
+printf '562\n9606\n' > "$TMP/ua_rowids.txt"
+printf '562\ta\n1\tb\n9606\tc\n' | awk -F'\t' -f "$UA_SCRIPTS/select_rows_by_id.awk" "$TMP/ua_rowids.txt" - \
+    > "$TMP/ua_rows.actual"
+printf '562\ta\n9606\tc\n' > "$TMP/ua_rows.expected"
+assert_eq_file "uniprot_all select table rows by first-column id" \
+    "$TMP/ua_rows.expected" "$TMP/ua_rows.actual"
+
+# Negated (invalid) ids and \N empties in a lineage row.
+printf '562\t2\t\\N\t-3379134\t1224\n' | awk -F'\t' -f "$UA_SCRIPTS/lineage_taxon_ids.awk" | sort -u \
+    > "$TMP/ua_lineage_ids.actual"
+printf '1224\n2\n3379134\n562\n' | sort -u > "$TMP/ua_lineage_ids.expected"
+assert_eq_file "uniprot_all lineage taxon ids (negated ids made positive, empties skipped)" \
+    "$TMP/ua_lineage_ids.expected" "$TMP/ua_lineage_ids.actual"
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Summary

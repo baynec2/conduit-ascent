@@ -22,6 +22,7 @@ In this README, "conduit-ascent" means the workflow in this repository, and "Con
     - **MetaPhlAn**: Have shotgun metagenomic data? conduit-ascent runs MetaPhlAn profiling and uses the results to define the search space.
     - **Genomes**: Have bacterial genome FASTAs (metagenome-assembled or reference)? conduit-ascent uses Bakta to annotate them and builds the search space from the predicted proteins. Genomes can also be downloaded from an MGnify catalog instead of supplied by hand.
     - **HAPiID**: Marker-gene profiling across your genomes, then greedy selection of the smallest genome set covering most of the annotated spectra.
+    - **All of UniProt**: Search every UniProtKB entry with no selection step (`uniprot_all`), as the unreduced baseline for the UniProt-based selection methods. Needs InfiniDIA and a host with several hundred GB of RAM.
 - **DIA-NN Integration**: Automated, spectral-library-free processing of DIA data.
 - **Taxonomic Annotation**: Multi-level taxonomic classification of detected proteins.
 - **Functional Annotation**: GO term, KEGG pathway, Pfam domain, CAZy, and eggNOG-mapper annotations.
@@ -183,7 +184,7 @@ several rules also pass digest flags inline. Setting those in a `.cfg` has no ef
 
 | Parameter | Description |
 |-----------|-------------|
-| `search_space_method` | **Required.** Strategy used to define the protein search space. Options: `ncbi_taxonomy_id`, `uniprot_proteome_id`, `unipept_peptidotyping`, `unipept_hapiid`, `genomes`, `metaphlan`, `hapiid`, `genome_peptidotyping`. See details below. |
+| `search_space_method` | **Required.** Strategy used to define the protein search space. Options: `ncbi_taxonomy_id`, `uniprot_proteome_id`, `unipept_peptidotyping`, `unipept_hapiid`, `genomes`, `metaphlan`, `hapiid`, `genome_peptidotyping`, `uniprot_all`. See details below. |
 
 Every method requires `experiments/{experiment}/input/ms_files/` (`.raw` or `.mzML`) and
 `experiments/{experiment}/input/sample_annotation.txt`. The requirements listed per method
@@ -222,6 +223,33 @@ Marker-gene (ribosomal protein / elongation factor) profiling across your genome
 
 #### `genome_peptidotyping`
 Two-pass peptide-based detection over your genomes with no UniProt lookup: tryptic peptides are digested from the genomes, assigned an LCA, and searched to decide which genomes are present. Takes the same `genome_files/` inputs as `genomes`. The rank columns in `taxonomy.txt` are functionally required here — the LCA computation and the species-to-genome match both read them.
+
+#### `uniprot_all`
+Searches all of UniProtKB (Swiss-Prot + TrEMBL, ~200M proteins) with no search-space
+reduction. It is the unreduced baseline for `unipept_peptidotyping` and `unipept_hapiid`,
+as `genomes` is for `hapiid` and `genome_peptidotyping`:
+
+| Protein source | Selection methods | No selection |
+|---|---|---|
+| UniProt | `unipept_peptidotyping`, `unipept_hapiid` | `uniprot_all` |
+| Your genome FASTAs | `hapiid`, `genome_peptidotyping` | `genomes` |
+| An MGnify catalog | the same, with `genome_download_source: mgnify` | `genomes`, with `genome_download_source: mgnify` |
+
+The search FASTA (~100 GB) is written once from `uniprot_entries.tsv.lz4`, the entry
+table the UMGAP index build downloads into `peptidotyping_resource_dir`, so it covers the
+same UniProt release the peptidotyping methods select from. Every run then reads it from
+there; `uniprot_all_fasta` moves it.
+
+- Requires `diann_search_mode: infinidia`. A predicted spectral library for all of
+  UniProt cannot be built, and the workflow refuses the standard mode.
+- DIA-NN's InfiniDIA loads every protein in the FASTA into memory, so plan on a host
+  with several hundred GB of RAM.
+- `append_additional_proteome_id` / `append_additional_ncbi_taxa_id` must be unset: the
+  host proteome is already in the database.
+- Only matched proteins are tabulated. `protein_info.txt`, `taxonomy.txt` and the
+  conduit's `database` slot cover the accessions in the DIA-NN report, not all of
+  UniProt, so per-taxon protein coverage metrics are relative to matched entries rather
+  than whole proteomes. Taxonomy comes from the UMGAP lineage tables, not the NCBI API.
 
 #### `metaphlan`
 Runs MetaPhlAn on shotgun metagenomic FASTQ files to profile the community, then builds a database from the detected taxa. Requires `experiments/{experiment}/input/fastq_files/`.
@@ -311,7 +339,7 @@ These parameters point to large reference databases that conduit-ascent needs fo
 
 | Parameter | Default Path | Approx. Size | Description |
 |-----------|-------------|-------------|-------------|
-| `peptidotyping_resource_dir` | `resources/peptidotyping/` | ~170 GB | UMGAP-derived `sequences.tsv.lz4` + `taxons.tsv.lz4`. Required for `unipept_peptidotyping` and `unipept_hapiid`. |
+| `peptidotyping_resource_dir` | `resources/peptidotyping/` | ~170 GB | UMGAP-derived `sequences.tsv.lz4` + `taxons.tsv.lz4`. Required for `unipept_peptidotyping` and `unipept_hapiid`. `uniprot_all` also needs its `uniprot_entries.tsv.lz4` and writes a further ~100 GB `uniprot_all.fasta` here. |
 | `taxonkit_db_dir` | `resources/peptidotyping/taxonkit` | — | NCBI taxonomy database for taxonkit. Conventionally lives under `peptidotyping_resource_dir`. |
 | `metaphlan_database_dir` | `resources/metaphlan/` | ~54 GB | MetaPhlAn reference database. Required for the `metaphlan` method. |
 | `bakta_db_dir` | `resources/bakta/db/` | ~84 GB (full) / ~2 GB (light) | Bakta annotation database. Required for the genome-sourced methods. Controlled by `bakta_db_type`. |
@@ -496,6 +524,7 @@ conduit-ascent/
 │   │   ├── peptidotyping/            # First-pass species detection
 │   │   ├── metaphlan/                # From MetaPhlAn metagenomic profiling
 │   │   ├── genomes/                  # From user-provided genome FASTAs
+│   │   ├── uniprot_all/              # All of UniProtKB, no selection
 │   │   └── database_processing/      # Shared post-processing
 │   ├── diann/                        # DIA-NN identification and quantification
 │   ├── annotation/                   # Protein and taxonomic annotation
