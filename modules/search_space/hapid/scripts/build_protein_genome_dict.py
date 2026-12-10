@@ -2,8 +2,11 @@
 """
 build_protein_genome_dict.py
 
-Parse the deduplicated marker gene FASTA (after CD-HIT) and build a
-protein→genome JSON dictionary from the {genome_id}|{protein_id} headers.
+Parse the marker gene FASTA from before CD-HIT, every marker protein of every
+genome, and build a protein→genome JSON dictionary from the
+{genome_id}|{protein_id} headers. It must cover CD-HIT cluster members, not
+only representatives: build_genome_spectrum_mapping.py credits each member's
+genome through it.
 
 Output: protein2genome_dic.json  { protein_id: genome_id }
 """
