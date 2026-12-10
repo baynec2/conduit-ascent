@@ -2,11 +2,9 @@
 # All other config is inherited from config/snakemake.yaml (auto-loaded by
 # the Snakefile) and the active profile (profiles/<hostname>/).
 #
-# In progress: selection is wired up (marker scan -> profiling search -> greedy
-# species selection); the final database is not yet. Run it by naming
-# runs/uniprot_hapiid/database_resources/uniprot_hapiid/selected_species.txt as
-# the target. On the 10-species pool mzML this selects 8 pool species + 1 false
-# positive at hapiid_percent_spectra=80 (2026-12-10).
+# The test mzML is the 10-species defined pool. On it (2026-12-10) the
+# selection picks 8 pool species + 1 false positive at hapiid_percent_spectra=80.
+# The shared marker scan (~1 h on 20 cores) is built on first use.
 experiment: integration_test
 run_name: uniprot_hapiid
 search_space_method: uniprot_hapiid

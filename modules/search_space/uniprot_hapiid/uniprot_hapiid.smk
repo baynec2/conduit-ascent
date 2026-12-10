@@ -17,12 +17,13 @@
 #   4. Each spectrum covers every species holding a protein it matched;
 #      greedy set cover picks the smallest taxon set covering
 #      hapiid_percent_spectra of the spectra.
-#   5. (to do) The selected taxa's proteins, from the same entry table, form
-#      the search database.
+#   5. The selected species go to the ncbi_taxonomy workflow, which downloads
+#      one UniProt proteome per species as the search database, and a report
+#      measures how much of each species' evidence that proteome covers.
 #
 # Step 1 reads the entry table the UMGAP index build already downloaded
 # (uniprot_entries.tsv.lz4), so this method selects from the same UniProt
-# release as uniprot_all and the unipept methods. Its outputs depend only on
+# release as the unipept methods. Its outputs depend only on
 # that table and the profiles, so they live beside the table and are shared by
 # every run.
 ################################################################################
@@ -42,8 +43,9 @@ UPH_SCRIPTS = os.path.join(workflow.basedir, "modules/search_space/uniprot_hapii
 # whole table takes roughly half an hour plus the time to stream it.
 rule scan_uniprot_marker_proteins:
     input:
-        # ancient(): see build_uniprot_all_fasta; the content depends on the
-        # UniProt release, not on when the table was last touched.
+        # ancient(): the content depends on the UniProt release, not on when
+        # the table was last touched; re-copying it must not trigger the
+        # hour-long rescan.
         entries = ancient(os.path.join(PT_RES, "uniprot_entries.tsv.lz4")),
         hmm     = ancient(config["hapid_hmm_profiles"])
     output:
@@ -246,13 +248,15 @@ rule uniprot_hapiid_greedy_selection:
 # Adds species names and applies the hapiid_percent_spectra cutoff the way the
 # genome method's hapid_filter_selected_genomes does: keep species in selection
 # order up to and including the first whose cumulative coverage reaches it.
+# The selected species go to the ncbi_taxonomy workflow as ncbi_taxa_ids.txt,
+# like the other UniProt selection methods; see step 5.
 rule uniprot_hapiid_select_species:
     input:
         raw    = os.path.join(UPH_OUT, "greedy_selection_raw.tsv"),
         taxons = ancient(os.path.join(PT_RES, "taxons.tsv.lz4"))
     output:
         tsv = os.path.join(UPH_OUT, "greedy_selection.tsv"),
-        ids = os.path.join(UPH_OUT, "selected_species.txt")
+        ids = os.path.join(RUN_DIR, "ncbi_taxa_ids.txt")
     params:
         pct = config.get("hapid_percent_spectra", 80)
     log: os.path.join(UPH_LOGS, "select_species.log")
@@ -277,8 +281,42 @@ rule uniprot_hapiid_select_species:
         df["selected"] = df.index < cutoff
         df.to_csv(output.tsv, sep="\t", index=False)
         with open(output.ids, "w") as fh:
+            fh.write("ncbi_taxonomy_id\n")
             for t in df["taxid"][:cutoff]:
                 fh.write(f"{t}\n")
         with open(log[0], "w") as lh:
             lh.write(f"{len(df)} species in the greedy order; {cutoff} selected at "
                      f"hapiid_percent_spectra={params.pct}\n")
+
+
+################################################################################
+# Step 5: the search database (per run)
+################################################################################
+# ncbi_taxonomy turns each selected species into one UniProt proteome
+# (conduitR::get_proteome_ids_from_organism_ids) and uniprot_proteome_ids
+# downloads them. The proteome chosen for a species is the best one registered
+# at that exact species taxid: reference proteomes first, then non-reference,
+# each ranked by CPD, BUSCO and protein count. Reference proteomes filed under
+# a strain taxid below the species (E. coli K-12 under 83333) are not
+# considered, so many species get a non-reference assembly. Either way it need
+# not be the strain in the sample.
+#
+# The selection pools every strain's marker variants, so a species can be
+# selected on peptides its chosen proteome lacks. This report measures that,
+# per selected species: of the spectra credited to the species in the
+# profiling search, how many have a peptide present in that species' proteins
+# in database.fasta. A low share means the downloaded proteome is a poor match
+# for the strain present.
+rule uniprot_hapiid_selection_coverage:
+    input:
+        selection = os.path.join(UPH_OUT, "greedy_selection.tsv"),
+        mapping   = os.path.join(UPH_OUT, "taxon2spectrum_dic.json"),
+        report    = os.path.join(UPH_OUT, "marker_profiling_report.parquet"),
+        fasta     = os.path.join(RUN_DIR, "database_resources/database.fasta"),
+        lineages  = ancient(os.path.join(PT_RES, "lineages.tsv.lz4"))
+    output:
+        os.path.join(UPH_OUT, "selected_species_coverage.tsv")
+    log: os.path.join(UPH_LOGS, "selection_coverage.log")
+    container: config["containers"]["fraggenescan_hmmer"]
+    script:
+        os.path.join(UPH_SCRIPTS, "report_selection_coverage.py")
