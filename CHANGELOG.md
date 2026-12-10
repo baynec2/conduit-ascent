@@ -4,6 +4,24 @@ All notable changes to conduit-ascent are recorded here. Versions follow
 [Semantic Versioning](https://semver.org/). Before 1.0.0, a minor version may change
 config keys or output formats; check this file before upgrading mid-study.
 
+## [Unreleased]
+
+### Added
+
+- `uniprot_hapiid` search-space method: HAPiID (Stamboulian et al. 2021) on all of
+  UniProtKB. Every entry is scanned with HAPiID's 77 marker profile HMMs (same
+  profiles and E-value cutoff as `hapiid`), hits are rolled up to species and
+  collapsed with CD-HIT, an InfiniDIA profiling search keeps shared peptides, and
+  greedy set cover selects the species covering `hapiid_percent_spectra` of the
+  spectra. The selected species go to the `ncbi_taxonomy_id` workflow, one UniProt
+  proteome each. Taxa that pool many organisms ("marine metagenome", bare
+  "X sp.") are excluded from selection. The marker scan (~1 h on 20 cores) runs
+  once per UniProt release and is shared by every run. New output
+  `database_resources/uniprot_hapiid/selected_species_coverage.tsv` reports how much
+  of each selected species' evidence its downloaded proteome contains. Unlike
+  `unipept_hapiid`, which despite its name filters by GO term and keeps only
+  species-unique peptides, this follows the published method.
+
 ## [0.1.1] - 2026-11-17
 
 ### Added
