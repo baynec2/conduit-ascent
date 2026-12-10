@@ -56,6 +56,7 @@ ALLOWED_METHODS = [
     "metaphlan",
     "hapiid",
     "genome_peptidotyping",
+    "uniprot_hapiid",  # in progress: only the marker scan exists so far
    # "16S"
 ]
 # Checking that the method is allowed.
@@ -270,6 +271,9 @@ module mgnify_download:
 module ncbi_search_space:
   snakefile: "modules/search_space/ncbi_taxonomy/ncbi_taxonomy.smk"
   config: config
+module uniprot_hapiid:
+  snakefile: "modules/search_space/uniprot_hapiid/uniprot_hapiid.smk"
+  config: config
 module uniprot_proteome_ids_search_space:
   snakefile: "modules/search_space/uniprot_proteome_ids/uniprot_proteome_ids.smk"
   config: config
@@ -381,6 +385,13 @@ if config["search_space_method"] == "ncbi_taxonomy_id":
     use rule * from uniprot_annotation
     use rule * from eggnogmapper_annotation
     use rule * from external_annotation
+
+
+# HAPiID on all of UniProtKB. In progress: only the shared marker-protein scan
+# is wired up, so run it by naming its output as the target.
+if config["search_space_method"] == "uniprot_hapiid":
+    use rule * from shared_unipept_resources
+    use rule * from uniprot_hapiid
 
 
 # Genome download pre-step (runs before genomes/HAPiID if configured)

@@ -1,0 +1,9 @@
+# Integration test: uniprot_hapiid (HAPiID on all of UniProtKB)
+# All other config is inherited from config/snakemake.yaml (auto-loaded by
+# the Snakefile) and the active profile (profiles/<hostname>/).
+#
+# In progress: only the shared marker-protein scan exists. Run it by naming
+# <peptidotyping_resource_dir>/uniprot_hapiid/marker_proteins.tsv as the target.
+experiment: integration_test
+run_name: uniprot_hapiid
+search_space_method: uniprot_hapiid
