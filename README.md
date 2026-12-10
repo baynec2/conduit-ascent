@@ -169,7 +169,7 @@ shared file.
 | `run_diann_config` | `config/run_diann.cfg` | the main search, every method (when `diann_search_mode: standard`) |
 | `diann_spectral_library_base_config` | `config/diann_spectral_library_base.cfg` | every spectral-library prediction step |
 | `diann_library_search_base_config` | `config/diann_library_search_base.cfg` | `hapiid`, `unipept_marker_peptidotyping` in standard mode |
-| `hapiid_infinidia_config` | `config/hapid_infinidia.cfg` | `hapiid`, `unipept_marker_peptidotyping` in InfiniDIA mode |
+| `hapiid_infinidia_config` | `config/hapid_infinidia.cfg` | `hapiid`, `unipept_marker_peptidotyping` in InfiniDIA mode; `uniprot_hapiid` |
 | `peptidotyping_standard_config` | `config/peptidotyping_standard.cfg` | `unipept_peptidotyping`, `genome_peptidotyping` in standard mode |
 | `peptidotyping_infinidia_config` | `config/peptidotyping_infinidia.cfg` | `unipept_peptidotyping`, `genome_peptidotyping` in InfiniDIA mode |
 
@@ -183,7 +183,7 @@ several rules also pass digest flags inline. Setting those in a `.cfg` has no ef
 
 | Parameter | Description |
 |-----------|-------------|
-| `search_space_method` | **Required.** Strategy used to define the protein search space. Options: `ncbi_taxonomy_id`, `uniprot_proteome_id`, `unipept_peptidotyping`, `unipept_marker_peptidotyping`, `genomes`, `metaphlan`, `hapiid`, `genome_peptidotyping`. See details below. |
+| `search_space_method` | **Required.** Strategy used to define the protein search space. Options: `ncbi_taxonomy_id`, `uniprot_proteome_id`, `unipept_peptidotyping`, `unipept_marker_peptidotyping`, `uniprot_hapiid`, `genomes`, `metaphlan`, `hapiid`, `genome_peptidotyping`. See details below. |
 
 Every method requires `experiments/{experiment}/input/ms_files/` (`.raw` or `.mzML`) and
 `experiments/{experiment}/input/sample_annotation.txt`. The requirements listed per method
@@ -200,6 +200,13 @@ Performs a first-pass DIA-NN search using species-specific peptides (derived fro
 
 #### `unipept_marker_peptidotyping`
 A variant of the above restricted to marker proteins: one first pass straight at species/strain level, using only peptides from proteins annotated with ribosome, translation or elongation-factor GO terms, then greedy selection of the smallest taxon set covering `hapiid_percent_spectra` of the spectra. It borrows HAPiID's choice of marker proteins but is not HAPiID: markers come from GO annotations, and only species-unique peptides are searched. Formerly `unipept_hapiid`; the old names `unipept_hapiid` and `unipept_hapid` are rejected with an error, as is the old key `unipept_hapiid_search_mode`.
+
+#### `uniprot_hapiid`
+HAPiID (Stamboulian et al. 2021) on all of UniProtKB, the same method `hapiid` applies to genomes. Every UniProtKB entry is scanned with HAPiID's 77 ribosomal-protein / elongation-factor profile HMMs (`hapiid_hmm_profiles`, full-sequence E-value ≤ 1e-10, as in `hapiid`). Hits are rolled up to species, which stand in for genomes, and collapsed with CD-HIT. Taxa that pool many organisms, such as "marine metagenome" or a bare "Clostridium sp.", are left out. An InfiniDIA profiling search against these marker proteins keeps shared peptides. Greedy set cover then selects the smallest set of species covering `hapiid_percent_spectra` of the spectra. The selected species are handed to the `ncbi_taxonomy_id` workflow, which downloads one UniProt proteome per species.
+
+The marker scan and marker database are built once, beside the UMGAP resources in `peptidotyping_resource_dir`, from the same UniProt release the unipept methods select from. The scan takes about an hour on 20 cores.
+
+The selection pools every strain's marker variants, but the search database holds one proteome per species. That is the best proteome registered at the species taxid, which need not be the strain in the sample. `database_resources/uniprot_hapiid/selected_species_coverage.tsv` reports, for each selected species, the share of its profiling spectra whose peptide is present in the downloaded proteome.
 
 #### `genomes`
 Accepts user-provided genome FASTAs — either metagenome-assembled genomes (MAGs) or reference genomes. Bakta annotates each FASTA and the predicted proteins form the search space. The old method name `MAGs` is still accepted as a deprecated alias.

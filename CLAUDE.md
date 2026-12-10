@@ -14,7 +14,8 @@ modules/
 │   ├── uniprot_proteome_ids/  # User-supplied UniProt proteome IDs directly
 │   ├── metaphlan/         # MetaPhlAn profiling output → NCBI taxon IDs
 │   ├── genomes/          # Any bacterial genome FASTAs (MAGs or reference), no selection; "MAGs" is a deprecated alias
-│   └── unipept_hapid/     # Unipept peptidotyping restricted to ribosome/translation proteins (method: unipept_marker_peptidotyping, formerly unipept_hapiid; dir name kept)
+│   ├── unipept_hapid/     # Unipept peptidotyping restricted to ribosome/translation proteins (method: unipept_marker_peptidotyping, formerly unipept_hapiid; dir name kept)
+│   └── uniprot_hapiid/    # HAPiID on all of UniProtKB: marker HMM scan → greedy species selection → ncbi_taxonomy
 ├── diann/                 # DIA-NN spectral library build + main search
 ├── annotation/            # UniProt, eggNOG-mapper, external annotations
 └── build_conduit/         # Final conduit object construction (uses conduitR)

@@ -30,6 +30,8 @@ run_name:
 #                          proteins (GO-filtered), one pass, greedy taxon selection.
 #                          Not HAPiID. Formerly "unipept_hapiid"; the old name is
 #                          rejected.
+#   uniprot_hapiid         HAPiID on all of UniProtKB: marker-protein profiling →
+#                          greedy species selection → UniProt proteomes
 #   genome_peptidotyping   peptidotyping on user-provided genomes (no UniProt)
 #   metaphlan            MetaPhlAn profiling → NCBI taxon IDs
 #   genomes              all user-provided genome FASTAs (MAGs or reference), no selection

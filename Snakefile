@@ -56,6 +56,7 @@ ALLOWED_METHODS = [
     "metaphlan",
     "hapiid",
     "genome_peptidotyping",
+    "uniprot_hapiid",
    # "16S"
 ]
 # Checking that the method is allowed.
@@ -243,7 +244,7 @@ if config["_run_subsets"]["diann_empirical_lib"] and config.get("diann_search_mo
         "main search is a single job that also quantifies every run, so it has no "
         "separate library step to subset"
     )
-_SELECTION_METHODS = {"unipept_peptidotyping", "unipept_marker_peptidotyping", "hapiid", "genome_peptidotyping"}
+_SELECTION_METHODS = {"unipept_peptidotyping", "unipept_marker_peptidotyping", "hapiid", "genome_peptidotyping", "uniprot_hapiid"}
 if config["_run_subsets"]["search_space"] and METHOD not in _SELECTION_METHODS:
     raise ValueError(
         f"search_space_run_subset has no effect for search_space_method '{METHOD}'; "
@@ -289,6 +290,9 @@ module mgnify_download:
   config: config
 module ncbi_search_space:
   snakefile: "modules/search_space/ncbi_taxonomy/ncbi_taxonomy.smk"
+  config: config
+module uniprot_hapiid:
+  snakefile: "modules/search_space/uniprot_hapiid/uniprot_hapiid.smk"
   config: config
 module uniprot_proteome_ids_search_space:
   snakefile: "modules/search_space/uniprot_proteome_ids/uniprot_proteome_ids.smk"
@@ -343,7 +347,11 @@ rule all:
                    "README.html"
                ]),
         # Final output file
-        conduit = os.path.join(RUN_DIR, "output_files", f"{config['experiment']}_{config['run_name']}_conduit.rds")
+        conduit = os.path.join(RUN_DIR, "output_files", f"{config['experiment']}_{config['run_name']}_conduit.rds"),
+        # uniprot_hapiid: how well each selected species' downloaded proteome
+        # covers the evidence that selected it.
+        selection_coverage = ([os.path.join(RUN_DIR, "database_resources/uniprot_hapiid/selected_species_coverage.tsv")]
+                              if METHOD == "uniprot_hapiid" else [])
 # Setting up the workflow. Config, apptainer, etc. 
 use rule * from setup
 
@@ -395,6 +403,20 @@ if config["search_space_method"] == "metaphlan":
 
 # NCBI taxa id based workflow uses entire ncbi module.
 if config["search_space_method"] == "ncbi_taxonomy_id":
+    use rule * from ncbi_search_space
+    use rule * from uniprot_proteome_ids_search_space
+    use rule * from database_processing
+    use rule * from diann
+    use rule * from uniprot_annotation
+    use rule * from eggnogmapper_annotation
+    use rule * from external_annotation
+
+
+# HAPiID on all of UniProtKB: greedy species selection from marker proteins,
+# handed to the ncbi_taxonomy workflow as ncbi_taxa_ids.txt.
+if config["search_space_method"] == "uniprot_hapiid":
+    use rule * from shared_unipept_resources
+    use rule * from uniprot_hapiid
     use rule * from ncbi_search_space
     use rule * from uniprot_proteome_ids_search_space
     use rule * from database_processing
