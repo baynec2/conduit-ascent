@@ -1,0 +1,10 @@
+# Integration test: uniprot_hapiid (HAPiID on all of UniProtKB)
+# All other config is inherited from config/snakemake.yaml (auto-loaded by
+# the Snakefile) and the active profile (profiles/<hostname>/).
+#
+# The test mzML is the 10-species defined pool. On it (2026-12-10) the
+# selection picks 8 pool species + 1 false positive at hapiid_percent_spectra=80.
+# The shared marker scan (~1 h on 20 cores) is built on first use.
+experiment: integration_test
+run_name: uniprot_hapiid
+search_space_method: uniprot_hapiid

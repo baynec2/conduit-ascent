@@ -27,6 +27,8 @@ run_name:
 #   uniprot_proteome_id  user-provided UniProt proteome IDs
 #   unipept_peptidotyping  UMGAP-LCA peptide-based species detection
 #   unipept_hapiid         HAPiID-style GO-filtered first-pass
+#   uniprot_hapiid         HAPiID on all of UniProtKB: marker-protein profiling →
+#                          greedy species selection → UniProt proteomes
 #   genome_peptidotyping   peptidotyping on user-provided genomes (no UniProt)
 #   metaphlan            MetaPhlAn profiling → NCBI taxon IDs
 #   genomes              all user-provided genome FASTAs (MAGs or reference), no selection
