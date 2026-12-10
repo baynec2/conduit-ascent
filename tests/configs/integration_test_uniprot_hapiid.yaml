@@ -2,8 +2,11 @@
 # All other config is inherited from config/snakemake.yaml (auto-loaded by
 # the Snakefile) and the active profile (profiles/<hostname>/).
 #
-# In progress: only the shared marker-protein scan exists. Run it by naming
-# <peptidotyping_resource_dir>/uniprot_hapiid/marker_proteins.tsv as the target.
+# In progress: selection is wired up (marker scan -> profiling search -> greedy
+# species selection); the final database is not yet. Run it by naming
+# runs/uniprot_hapiid/database_resources/uniprot_hapiid/selected_species.txt as
+# the target. On the 10-species pool mzML this selects 8 pool species + 1 false
+# positive at hapiid_percent_spectra=80 (2026-12-10).
 experiment: integration_test
 run_name: uniprot_hapiid
 search_space_method: uniprot_hapiid
