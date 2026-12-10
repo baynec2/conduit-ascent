@@ -2,12 +2,12 @@
 # Shared Unipept resources
 ################################################################################
 # The UMGAP-derived sequence index (sequences.tsv.lz4 + taxons.tsv.lz4) is
-# consumed by both the peptidotyping and unipept_hapid search_space methods.
+# consumed by both the peptidotyping and unipept_marker_peptidotyping search_space methods.
 # This module is the canonical location for the build rule so the two methods
 # can coexist in the same workflow DAG without rule-name collisions.
 #
 # Include via `use rule * from shared_unipept_resources` in the main Snakefile
-# wherever either peptidotyping or unipept_hapid is active.
+# wherever either peptidotyping or unipept_marker_peptidotyping is active.
 #
 # The build is split into two rules because its halves fail for unrelated
 # reasons and each takes hours:

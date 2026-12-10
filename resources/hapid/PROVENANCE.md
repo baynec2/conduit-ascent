@@ -1,8 +1,7 @@
 # Provenance — `ribP_elonF_profiles_refined_manually.hmm`
 
 77 profile HMMs for ribosomal proteins and elongation factors, used by the
-`hapid` and `unipept_hapid` search-space methods to find marker genes in
-genome FASTAs.
+`hapiid` search-space method to find marker genes in genome FASTAs.
 
 | | |
 |---|---|

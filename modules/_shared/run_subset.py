@@ -6,7 +6,7 @@ Two kinds of step only use the runs to *learn* something, not to quantify them:
     empirical spectral library. Stages 2 and 3 still search and quantify every
     run against that library, so no sample is dropped from the final matrix.
   * ``search_space`` — the DIA-NN passes of the organism-selection methods
-    (unipept_peptidotyping, unipept_hapiid, hapiid, genome_peptidotyping). Their
+    (unipept_peptidotyping, unipept_marker_peptidotyping, hapiid, genome_peptidotyping). Their
     only output is the set of organisms that goes into the database.
 
 Both steps' memory grows with the number of runs (DIA-NN keeps per-run state

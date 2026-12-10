@@ -315,13 +315,13 @@ run_genome_peptidotyping() {
     fi
     run_integration_test genome_peptidotyping
 }
-run_unipept_hapid() {
+run_unipept_marker_peptidotyping() {
     # Shares the unipept_peptidotyping sequence-index prerequisite.
     if [ -n "$PEPTIDOTYPING_INDEX" ] && [ ! -f "$PEPTIDOTYPING_INDEX" ]; then
-        echo "SKIP: unipept_hapid — unipept_peptidotyping sequence index not found."
+        echo "SKIP: unipept_marker_peptidotyping — unipept_peptidotyping sequence index not found."
         return
     fi
-    run_integration_test unipept_hapid
+    run_integration_test unipept_marker_peptidotyping
 }
 run_hapid() {
     if [ ! -f "$REPO_ROOT/resources/hapid/ribP_elonF_profiles_refined_manually.hmm" ]; then
@@ -350,7 +350,7 @@ case "$METHOD" in
     metaphlan)           run_metaphlan ;;
     unipept_peptidotyping) run_unipept_peptidotyping ;;
     genome_peptidotyping) run_genome_peptidotyping ;;
-    unipept_hapid)       run_unipept_hapid ;;
+    unipept_marker_peptidotyping) run_unipept_marker_peptidotyping ;;
     hapid)               run_hapid ;;
     mgnify_genomes)      run_mgnify_genomes ;;
     mgnify_hapid)        run_mgnify_hapid ;;
@@ -367,7 +367,7 @@ case "$METHOD" in
         run_metaphlan
         run_unipept_peptidotyping
         run_genome_peptidotyping
-        run_unipept_hapid
+        run_unipept_marker_peptidotyping
         run_hapid
         run_mgnify_genomes
         run_mgnify_hapid
@@ -375,7 +375,7 @@ case "$METHOD" in
     *)
         echo "Unknown method: $METHOD"
         echo "Valid options: preflight | ncbi_taxonomy_id | uniprot_proteome_id | genomes | metaphlan"
-        echo "             | unipept_peptidotyping | genome_peptidotyping | unipept_hapid | hapid"
+        echo "             | unipept_peptidotyping | genome_peptidotyping | unipept_marker_peptidotyping | hapid"
         echo "             | mgnify_genomes | mgnify_hapid | all"
         exit 1
         ;;

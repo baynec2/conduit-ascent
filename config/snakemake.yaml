@@ -26,14 +26,17 @@ run_name:
 #   ncbi_taxonomy_id     user-provided NCBI taxon IDs → UniProt proteomes
 #   uniprot_proteome_id  user-provided UniProt proteome IDs
 #   unipept_peptidotyping  UMGAP-LCA peptide-based species detection
-#   unipept_hapiid         HAPiID-style GO-filtered first-pass
+#   unipept_marker_peptidotyping  species-unique peptides from ribosome/translation
+#                          proteins (GO-filtered), one pass, greedy taxon selection.
+#                          Not HAPiID. Formerly "unipept_hapiid"; the old name is
+#                          rejected.
 #   genome_peptidotyping   peptidotyping on user-provided genomes (no UniProt)
 #   metaphlan            MetaPhlAn profiling → NCBI taxon IDs
 #   genomes              all user-provided genome FASTAs (MAGs or reference), no selection
 #                        (the old name "MAGs" is still accepted as a deprecated alias)
 #   hapiid               HAPiID marker-gene profiling → greedy genome selection
-#                        (the old names "hapid"/"unipept_hapid" are still accepted as
-#                         deprecated aliases; on-disk cache/resource paths keep "hapid")
+#                        (the old name "hapid" is still accepted as a deprecated
+#                         alias; on-disk cache/resource paths keep "hapid")
 search_space_method: ncbi_taxonomy_id
 # Sample annotation file (relative to experiment dir).
 # NOTE: build_conduit.smk hardcodes input/sample_annotation.txt and ignores this
@@ -156,7 +159,7 @@ run_diann_config: config/run_diann.cfg
 # Defaults preserve historical behavior of each method.
 unipept_peptidotyping_search_mode: "infinidia"
 genome_peptidotyping_search_mode:  "infinidia"
-unipept_hapiid_search_mode:        "standard"
+unipept_marker_peptidotyping_search_mode: "standard"
 hapiid_search_mode:                "standard"
 
 # --- Optional MS run subsets (null = use every run) ---
@@ -166,7 +169,8 @@ hapiid_search_mode:                "standard"
 #                               library). Stages 2-3 still quantify every run.
 #                               Requires diann_search_mode: standard.
 #   search_space_run_subset     the organism-selection DIA-NN passes of
-#                               unipept_peptidotyping, unipept_hapiid, hapiid and
+#                               unipept_peptidotyping, unipept_marker_peptidotyping,
+#                               hapiid and
 #                               genome_peptidotyping (all passes, either mode).
 #                               An organism seen only in left-out runs never
 #                               enters the database — prefer a larger fraction.
@@ -217,7 +221,7 @@ pfam_clans_url:      "https://ftp.ebi.ac.uk/pub/databases/Pfam/releases/Pfam37.0
 
 # =============================================================================
 #  PEPTIDOTYPING FAMILY
-#  Used by: unipept_peptidotyping · unipept_hapiid · genome_peptidotyping
+#  Used by: unipept_peptidotyping · unipept_marker_peptidotyping · genome_peptidotyping
 # =============================================================================
 # Location of UMGAP-derived sequences.tsv.lz4 + taxons.tsv.lz4 (~170 GB combined).
 # For per-machine off-repo storage, set PEPTIDOTYPING_RESOURCE_DIR env var when

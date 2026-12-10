@@ -31,7 +31,7 @@ PT_SECOND_QUANTS = os.path.join(PT_OUT, "second_pass_quant_files")
 # Determining Version of Uniprotkb that is being used in experiment
 ################################################################################
 # Note: build_sequence_index (which produces sequences.tsv.lz4 + taxons.tsv.lz4)
-# is shared with the unipept_hapid module and lives in
+# is shared with the unipept_marker_peptidotyping module and lives in
 # modules/search_space/_shared/unipept_resources.smk.
 rule check_sequence_index_version:
     input:
