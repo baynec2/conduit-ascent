@@ -1,12 +1,17 @@
 ################################################################################
-# unipept_hapid search space module
+# unipept_marker_peptidotyping search space module
 ################################################################################
-# This module implements the HAPiID-inspired (Highly Abundant Protein
-# Identification) search strategy using the Unipept LCA-assigned peptide
-# database. Rather than using family-level taxonomic specificity (see the
-# `peptidotyping` method), this approach filters for peptides whose LCA is at
-# species/strain level AND whose functional annotation contains GO terms
-# associated with highly abundant proteins (ribosomes, translation machinery).
+# Unipept peptidotyping restricted to marker proteins. Rather than using
+# family-level taxonomic specificity (see the `unipept_peptidotyping` method),
+# this approach filters for peptides whose LCA is at species/strain level AND
+# whose functional annotation contains GO terms associated with highly abundant
+# proteins (ribosomes, translation machinery), the protein class HAPiID uses.
+#
+# It is not HAPiID: markers come from GO annotations rather than HAPiID's
+# profile HMMs, and only species-unique peptides are searched, where HAPiID
+# keeps shared peptides. The method was called `unipept_hapiid` until it was
+# renamed; the module directory and its on-disk outputs (unipept_hapid/,
+# hapid_*) keep the old name so existing runs and resources stay valid.
 #
 # Because the peptides already have species/strain-level LCA, the pipeline is
 # simpler than peptidotyping: there is no family→species mapping step. The
@@ -17,7 +22,7 @@
 # is shared with the peptidotyping module and lives in
 # modules/search_space/_shared/unipept_resources.smk.
 #
-# Reference: HAPiID — https://pmc.ncbi.nlm.nih.gov/articles/PMC8017886/
+# Marker rationale from HAPiID — https://pmc.ncbi.nlm.nih.gov/articles/PMC8017886/
 ################################################################################
 
 import glob
@@ -220,7 +225,7 @@ rule generate_hapid_spectral_library:
 # Performing the HAPiID First Pass Search
 ################################################################################
 # Standard: 3-stage split. InfinDIA: monolithic. See modules/diann/diann.smk for rationale.
-if config.get("unipept_hapid_search_mode", "standard") == "standard":
+if config.get("unipept_marker_peptidotyping_search_mode", "standard") == "standard":
 
     rule unipept_hapid_build_empirical_lib:
         input:

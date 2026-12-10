@@ -51,7 +51,7 @@ ALLOWED_METHODS = [
     "ncbi_taxonomy_id",
     "uniprot_proteome_id",
     "unipept_peptidotyping",
-    "unipept_hapiid",
+    "unipept_marker_peptidotyping",
     "genomes",
     "metaphlan",
     "hapiid",
@@ -71,12 +71,26 @@ if METHOD == "MAGs":
           file=sys.stderr)
     METHOD = "genomes"
     config["search_space_method"] = "genomes"
-# Backward-compat: the "hapid"/"unipept_hapid" methods were misspelled; the
-# canonical names are now "hapiid"/"unipept_hapiid". Accept the old spellings,
-# warn, and normalize so all downstream dispatch and generated artifacts use the
-# canonical name. (On-disk cache/resource paths intentionally keep the "hapid"
-# spelling so existing caches are preserved.)
-_HAPIID_METHOD_ALIASES = {"hapid": "hapiid", "unipept_hapid": "unipept_hapiid"}
+# Backward-compat: the "hapid" method was misspelled; the canonical name is now
+# "hapiid". Accept the old spelling, warn, and normalize so all downstream
+# dispatch and generated artifacts use the canonical name. (On-disk
+# cache/resource paths intentionally keep the "hapid" spelling so existing
+# caches are preserved.)
+_HAPIID_METHOD_ALIASES = {"hapid": "hapiid"}
+# "unipept_hapiid" (and its misspelling "unipept_hapid") was renamed to
+# "unipept_marker_peptidotyping": it is peptidotyping restricted to
+# ribosome/translation proteins, not HAPiID. The old names are rejected rather
+# than aliased so a config cannot silently run this method when the user meant
+# HAPiID. Its on-disk paths (module directory, database_resources/unipept_hapid/,
+# the hapid_* peptide resources) keep the old name, so existing runs and shared
+# resources stay valid.
+if METHOD in ("unipept_hapiid", "unipept_hapid"):
+    _hapiid_hint = (" For HAPiID on all of UniProtKB, use 'uniprot_hapiid'."
+                    if "uniprot_hapiid" in ALLOWED_METHODS else "")
+    raise ValueError(
+        f"search_space_method '{METHOD}' was renamed to 'unipept_marker_peptidotyping' "
+        "(Unipept peptidotyping restricted to ribosome/translation proteins; it is not "
+        f"HAPiID).{_hapiid_hint}")
 if METHOD in _HAPIID_METHOD_ALIASES:
     _canonical = _HAPIID_METHOD_ALIASES[METHOD]
     print(f"WARNING: search_space_method '{METHOD}' is deprecated and will be "
@@ -85,13 +99,12 @@ if METHOD in _HAPIID_METHOD_ALIASES:
     METHOD = _canonical
     config["search_space_method"] = _canonical
 # Backward-compat config-key aliases: the user-facing tuning keys were renamed
-# hapid_* → hapiid_* (and unipept_hapid_* → unipept_hapiid_*). Internal modules
+# hapid_* → hapiid_*. Internal modules
 # still read the legacy key names, so populate a legacy key from its canonical
 # counterpart whenever the user hasn't set the legacy name directly. This lets
 # both spellings work; a user-set legacy key always wins.
 _HAPIID_KEY_ALIASES = {
     "hapiid_search_mode":          "hapid_search_mode",
-    "unipept_hapiid_search_mode":  "unipept_hapid_search_mode",
     "hapiid_hmm_profiles":         "hapid_hmm_profiles",
     "hapiid_percent_spectra":      "hapid_percent_spectra",
     "hapiid_infinidia_config":     "hapid_infinidia_config",
@@ -99,6 +112,13 @@ _HAPIID_KEY_ALIASES = {
 for _new_key, _old_key in _HAPIID_KEY_ALIASES.items():
     if _old_key not in config and _new_key in config:
         config[_old_key] = config[_new_key]
+# The unipept_hapiid method's search-mode key went with the method rename; reject
+# the old spellings for the same reason the method names are rejected.
+for _old_key in ("unipept_hapiid_search_mode", "unipept_hapid_search_mode"):
+    if _old_key in config:
+        raise ValueError(
+            f"config key '{_old_key}' was renamed to "
+            "'unipept_marker_peptidotyping_search_mode' along with the method.")
 if METHOD not in ALLOWED_METHODS:
     raise ValueError(f"Method '{METHOD}' not allowed. Must be one of: {', '.join(ALLOWED_METHODS)}")
 
@@ -224,7 +244,7 @@ if config["_run_subsets"]["diann_empirical_lib"] and config.get("diann_search_mo
         "main search is a single job that also quantifies every run, so it has no "
         "separate library step to subset"
     )
-_SELECTION_METHODS = {"unipept_peptidotyping", "unipept_hapiid", "hapiid", "genome_peptidotyping", "uniprot_hapiid"}
+_SELECTION_METHODS = {"unipept_peptidotyping", "unipept_marker_peptidotyping", "hapiid", "genome_peptidotyping", "uniprot_hapiid"}
 if config["_run_subsets"]["search_space"] and METHOD not in _SELECTION_METHODS:
     raise ValueError(
         f"search_space_run_subset has no effect for search_space_method '{METHOD}'; "
@@ -251,7 +271,7 @@ module unipept_peptidotyping:
 module unipept_hapid:
   snakefile: "modules/search_space/unipept_hapid/unipept_hapid.smk"
   config: config
-# Shared Unipept resource build (used by both unipept_peptidotyping and unipept_hapiid).
+# Shared Unipept resource build (used by both unipept_peptidotyping and unipept_marker_peptidotyping).
 module shared_unipept_resources:
   snakefile: "modules/search_space/_shared/unipept_resources.smk"
   config: config
@@ -356,8 +376,9 @@ if config["search_space_method"] == "unipept_peptidotyping":
     use rule * from eggnogmapper_annotation
     use rule * from external_annotation
 
-# unipept_hapiid: HAPiID-inspired GO-filtered first pass directly at species/strain level
-if config["search_space_method"] == "unipept_hapiid":
+# unipept_marker_peptidotyping: species/strain-unique peptides from
+# ribosome/translation proteins, one pass, greedy taxon selection
+if config["search_space_method"] == "unipept_marker_peptidotyping":
     use rule * from shared_unipept_resources
     use rule * from unipept_hapid
     use rule * from ncbi_search_space

@@ -19,8 +19,23 @@ config keys or output formats; check this file before upgrading mid-study.
   once per UniProt release and is shared by every run. New output
   `database_resources/uniprot_hapiid/selected_species_coverage.tsv` reports how much
   of each selected species' evidence its downloaded proteome contains. Unlike
-  `unipept_hapiid`, which despite its name filters by GO term and keeps only
-  species-unique peptides, this follows the published method.
+  `unipept_marker_peptidotyping` (formerly `unipept_hapiid`), which filters by GO term
+  and keeps only species-unique peptides, this follows the published method.
+
+### Changed
+
+- **Breaking:** the `unipept_hapiid` search-space method is renamed
+  `unipept_marker_peptidotyping`, and its key `unipept_hapiid_search_mode` is renamed
+  `unipept_marker_peptidotyping_search_mode`. The method is Unipept peptidotyping
+  restricted to ribosome/translation proteins (selected by GO term) and searches only
+  species-unique peptides. That is not HAPiID, so the old name was misleading. The
+  old names (`unipept_hapiid`, `unipept_hapid`, `unipept_hapiid_search_mode`,
+  `unipept_hapid_search_mode`) now stop the run with an error naming the
+  replacement, so no config runs this method believing it is HAPiID. On-disk paths
+  keep the old name (`modules/search_space/unipept_hapid/`,
+  `database_resources/unipept_hapid/`, the `hapid_*` peptide resources), so
+  existing runs and shared resources stay valid. To migrate, change
+  `search_space_method` in your config.
 
 ## [0.1.1] - 2026-11-17
 

@@ -18,7 +18,7 @@ In this README, "conduit-ascent" means the workflow in this repository, and "Con
 - **Search Space Definition**: Multiple strategies to define the protein search space for your experiment:
     - **NCBI Taxonomy IDs**: Know what taxa are in your sample? Provide NCBI taxon IDs and conduit-ascent handles the rest.
     - **UniProt Proteome IDs**: Know specific proteome IDs? conduit-ascent can build a search space directly from them.
-    - **Peptidotyping**: A first-pass DIA-NN search using species-specific peptides to identify which taxa are present, then builds a refined search space. Available against UniProt-derived peptides (`unipept_peptidotyping`), a HAPiID-style species-first variant (`unipept_hapiid`), or peptides digested from your own genomes with no UniProt lookup (`genome_peptidotyping`).
+    - **Peptidotyping**: A first-pass DIA-NN search using species-specific peptides to identify which taxa are present, then builds a refined search space. Available against UniProt-derived peptides (`unipept_peptidotyping`), a species-first variant restricted to ribosome/translation proteins (`unipept_marker_peptidotyping`), or peptides digested from your own genomes with no UniProt lookup (`genome_peptidotyping`).
     - **MetaPhlAn**: Have shotgun metagenomic data? conduit-ascent runs MetaPhlAn profiling and uses the results to define the search space.
     - **Genomes**: Have bacterial genome FASTAs (metagenome-assembled or reference)? conduit-ascent uses Bakta to annotate them and builds the search space from the predicted proteins. Genomes can also be downloaded from an MGnify catalog instead of supplied by hand.
     - **HAPiID**: Marker-gene profiling across your genomes, then greedy selection of the smallest genome set covering most of the annotated spectra.
@@ -168,8 +168,8 @@ shared file.
 |-----------|---------|---------|
 | `run_diann_config` | `config/run_diann.cfg` | the main search, every method (when `diann_search_mode: standard`) |
 | `diann_spectral_library_base_config` | `config/diann_spectral_library_base.cfg` | every spectral-library prediction step |
-| `diann_library_search_base_config` | `config/diann_library_search_base.cfg` | `hapiid`, `unipept_hapiid` in standard mode |
-| `hapiid_infinidia_config` | `config/hapid_infinidia.cfg` | `hapiid`, `unipept_hapiid` in InfiniDIA mode; `uniprot_hapiid` |
+| `diann_library_search_base_config` | `config/diann_library_search_base.cfg` | `hapiid`, `unipept_marker_peptidotyping` in standard mode |
+| `hapiid_infinidia_config` | `config/hapid_infinidia.cfg` | `hapiid`, `unipept_marker_peptidotyping` in InfiniDIA mode; `uniprot_hapiid` |
 | `peptidotyping_standard_config` | `config/peptidotyping_standard.cfg` | `unipept_peptidotyping`, `genome_peptidotyping` in standard mode |
 | `peptidotyping_infinidia_config` | `config/peptidotyping_infinidia.cfg` | `unipept_peptidotyping`, `genome_peptidotyping` in InfiniDIA mode |
 
@@ -183,7 +183,7 @@ several rules also pass digest flags inline. Setting those in a `.cfg` has no ef
 
 | Parameter | Description |
 |-----------|-------------|
-| `search_space_method` | **Required.** Strategy used to define the protein search space. Options: `ncbi_taxonomy_id`, `uniprot_proteome_id`, `unipept_peptidotyping`, `unipept_hapiid`, `uniprot_hapiid`, `genomes`, `metaphlan`, `hapiid`, `genome_peptidotyping`. See details below. |
+| `search_space_method` | **Required.** Strategy used to define the protein search space. Options: `ncbi_taxonomy_id`, `uniprot_proteome_id`, `unipept_peptidotyping`, `unipept_marker_peptidotyping`, `uniprot_hapiid`, `genomes`, `metaphlan`, `hapiid`, `genome_peptidotyping`. See details below. |
 
 Every method requires `experiments/{experiment}/input/ms_files/` (`.raw` or `.mzML`) and
 `experiments/{experiment}/input/sample_annotation.txt`. The requirements listed per method
@@ -198,8 +198,8 @@ Builds the database from a user-supplied list of UniProt proteome IDs. Requires 
 #### `unipept_peptidotyping`
 Performs a first-pass DIA-NN search using species-specific peptides (derived from Unipept's UMGAP LCA index) to identify which taxa are present in the sample, then builds a refined database from the detected taxa. See peptidotyping-specific parameters below.
 
-#### `unipept_hapiid`
-HAPiID-inspired variant of the above: a GO-filtered first pass straight at species/strain level, rather than family-first with a species second pass. The old name `unipept_hapid` is still accepted as a deprecated alias.
+#### `unipept_marker_peptidotyping`
+A variant of the above restricted to marker proteins: one first pass straight at species/strain level, using only peptides from proteins annotated with ribosome, translation or elongation-factor GO terms, then greedy selection of the smallest taxon set covering `hapiid_percent_spectra` of the spectra. It borrows HAPiID's choice of marker proteins but is not HAPiID: markers come from GO annotations, and only species-unique peptides are searched. Formerly `unipept_hapiid`; the old names `unipept_hapiid` and `unipept_hapid` are rejected with an error, as is the old key `unipept_hapiid_search_mode`.
 
 #### `uniprot_hapiid`
 HAPiID (Stamboulian et al. 2021) on all of UniProtKB, the same method `hapiid` applies to genomes. Every UniProtKB entry is scanned with HAPiID's 77 ribosomal-protein / elongation-factor profile HMMs (`hapiid_hmm_profiles`, full-sequence E-value ≤ 1e-10, as in `hapiid`). Hits are rolled up to species, which stand in for genomes, and collapsed with CD-HIT. Taxa that pool many organisms, such as "marine metagenome" or a bare "Clostridium sp.", are left out. An InfiniDIA profiling search against these marker proteins keeps shared peptides. Greedy set cover then selects the smallest set of species covering `hapiid_percent_spectra` of the spectra. The selected species are handed to the `ncbi_taxonomy_id` workflow, which downloads one UniProt proteome per species.
@@ -267,14 +267,14 @@ Independent of `diann_search_mode`, which controls only the main search. Each is
 |-----------|---------|
 | `unipept_peptidotyping_search_mode` | `infinidia` |
 | `genome_peptidotyping_search_mode` | `infinidia` |
-| `unipept_hapiid_search_mode` | `standard` |
+| `unipept_marker_peptidotyping_search_mode` | `standard` |
 | `hapiid_search_mode` | `standard` |
 
 #### HAPiID-Specific Parameters
 
 | Parameter | Default | Description |
 |-----------|---------|-------------|
-| `hapiid_percent_spectra` | `80` | Take the smallest set of genomes covering this percentage of marker-gene-annotated spectra. Applies to `hapiid` and `unipept_hapiid`. |
+| `hapiid_percent_spectra` | `80` | Take the smallest set of genomes covering this percentage of marker-gene-annotated spectra. Applies to `hapiid` and `unipept_marker_peptidotyping`. |
 | `hapiid_hmm_profiles` | `resources/hapid/ribP_elonF_profiles_refined_manually.hmm` | HMM profiles for marker-gene identification. |
 
 #### Genome Source (optional MGnify download)
@@ -318,7 +318,7 @@ These parameters point to large reference databases that conduit-ascent needs fo
 
 | Parameter | Default Path | Approx. Size | Description |
 |-----------|-------------|-------------|-------------|
-| `peptidotyping_resource_dir` | `resources/peptidotyping/` | ~170 GB | UMGAP-derived `sequences.tsv.lz4` + `taxons.tsv.lz4`. Required for `unipept_peptidotyping` and `unipept_hapiid`. |
+| `peptidotyping_resource_dir` | `resources/peptidotyping/` | ~170 GB | UMGAP-derived `sequences.tsv.lz4` + `taxons.tsv.lz4`. Required for `unipept_peptidotyping` and `unipept_marker_peptidotyping`. |
 | `taxonkit_db_dir` | `resources/peptidotyping/taxonkit` | — | NCBI taxonomy database for taxonkit. Conventionally lives under `peptidotyping_resource_dir`. |
 | `metaphlan_database_dir` | `resources/metaphlan/` | ~54 GB | MetaPhlAn reference database. Required for the `metaphlan` method. |
 | `bakta_db_dir` | `resources/bakta/db/` | ~84 GB (full) / ~2 GB (light) | Bakta annotation database. Required for the genome-sourced methods. Controlled by `bakta_db_type`. |
