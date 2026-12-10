@@ -256,9 +256,15 @@ rule deduplicate_marker_genes_with_cdhit:
         """
 
 
+# Built from every marker protein, before CD-HIT. build_genome_spectrum_mapping
+# credits a representative's spectra to each member of its CD-HIT cluster and
+# looks each member's genome up here, so a dictionary of representatives only
+# (marker_gene_db.fasta) silently drops every genome but the representative's.
+# HAPiID builds its proteins2genomes dictionary from the full proteomes for the
+# same reason.
 rule build_protein_genome_dict:
     input:
-        fasta = os.path.join(HAPID_SET_DIR, "marker_gene_db.fasta")
+        fasta = os.path.join(HAPID_SET_DIR, "all_marker_genes.fasta")
     output:
         os.path.join(HAPID_SET_DIR, "protein2genome_dic.json")
     log:
