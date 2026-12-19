@@ -161,7 +161,7 @@ def test_no_subset_renders_original_inputs(tmp_path):
     config["_run_subsets"] = run_subset.resolve_run_subsets(config, _annotation(), SAMPLES, raws)
     assert config["_run_subsets"] == {"diann_empirical_lib": None, "search_space": None}
     ms_dir, out_raws, out_samples = run_subset.run_subset_inputs(
-        config, "search_space", str(tmp_path / "exp"), "run", raws, SAMPLES
+        config, "search_space", str(tmp_path / "exp/input/ms_files"), "run", raws, SAMPLES
     )
     # Must be byte-identical to what the rules used before subsets existed.
     assert ms_dir == os.path.join(str(tmp_path / "exp"), "input/ms_files")

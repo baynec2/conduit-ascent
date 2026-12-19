@@ -206,7 +206,7 @@ def stage_runs(raws, ms_dir):
                     f"cannot hard-link {src} into {ms_dir}: different filesystems. "
                     "DIA-NN cannot read Thermo .raw files through a symlink, so a "
                     "run subset of .raw files needs the run directory on the same "
-                    "filesystem as input/ms_files."
+                    "filesystem as the MS files."
                 ) from e
             os.symlink(src, dst)
 
@@ -216,16 +216,17 @@ def subset_ms_dir(run_dir, name):
     return os.path.join(run_dir, "ms_subsets", name)
 
 
-def run_subset_inputs(config, name, experiment_dir, run_dir, raw_filepaths, samples):
+def run_subset_inputs(config, name, ms_files_dir, run_dir, raw_filepaths, samples):
     """``(ms_dir, raw_filepaths, samples)`` a DIA-NN step should read for ``name``.
 
-    With no subset configured this returns the experiment's own MS directory and
+    With no subset configured this returns ``ms_files_dir`` (the experiment's
+    own MS directory, ``config["_ms_files_dir"]``) and
     the inputs unchanged, so rules render exactly as they did before subsetting
     existed (no spurious params/code rerun triggers on completed runs).
     """
     subset = (config.get("_run_subsets") or {}).get(name)
     if subset is None:
-        return os.path.join(experiment_dir, "input/ms_files"), raw_filepaths, samples
+        return ms_files_dir, raw_filepaths, samples
     ms_dir = subset_ms_dir(run_dir, name)
     staged = [os.path.join(ms_dir, os.path.basename(p)) for p in subset["raws"]]
     return ms_dir, staged, list(subset["samples"])

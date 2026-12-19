@@ -22,27 +22,27 @@ import os
 _QUANT_SUFFIX = ".quant"
 
 
-def list_raw_files(experiment_dir):
+def list_raw_files(ms_dir):
+    """MS files (.raw and .mzML) in ``ms_dir``: the experiment's ms_files
+    directory as the Snakefile resolved it (``config["_ms_files_dir"]``)."""
     return sorted(
-        glob.glob(os.path.join(experiment_dir, "input/ms_files/*.raw"))
-        + glob.glob(os.path.join(experiment_dir, "input/ms_files/*.mzML"))
+        glob.glob(os.path.join(ms_dir, "*.raw"))
+        + glob.glob(os.path.join(ms_dir, "*.mzML"))
     )
 
 
-def list_samples(experiment_dir):
+def list_samples(ms_dir):
     return sorted({
         os.path.splitext(os.path.basename(p))[0]
-        for p in list_raw_files(experiment_dir)
+        for p in list_raw_files(ms_dir)
     })
 
 
-def raw_path_for_sample(experiment_dir, sample):
-    for p in list_raw_files(experiment_dir):
+def raw_path_for_sample(ms_dir, sample):
+    for p in list_raw_files(ms_dir):
         if os.path.splitext(os.path.basename(p))[0] == sample:
             return p
-    raise KeyError(
-        f"no raw file for sample {sample!r} in {experiment_dir}/input/ms_files"
-    )
+    raise KeyError(f"no raw file for sample {sample!r} in {ms_dir}")
 
 
 def stage3_symlink_commands(combine_temp_dir, raws, quant_files_dir):
