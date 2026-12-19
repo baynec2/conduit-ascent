@@ -160,6 +160,7 @@ rule deduplicate_uniprot_marker_proteins:
 # config (hapid_infinidia.cfg, --qvalue 0.01) as the genome method's
 # genome_hapid_monolithic.
 EXPERIMENT_DIR = config["experiment_dir"]
+MS_FILES_DIR = config["_ms_files_dir"]  # resolved in Snakefile (ms_files_dir key)
 RUN_DIR        = config["run_dir"]
 UPH_OUT        = os.path.join(RUN_DIR, "database_resources/uniprot_hapiid")
 UPH_LOGS       = os.path.join(RUN_DIR, "logs/search_space/uniprot_hapiid")
@@ -169,8 +170,8 @@ sys.path.insert(0, os.path.join(workflow.basedir, "modules", "_shared"))
 from diann_staging import list_raw_files, list_samples
 from run_subset import run_subset_inputs
 UPH_MS_DIR, _UPH_RAW, _UPH_SAMPLES = run_subset_inputs(
-    config, "search_space", EXPERIMENT_DIR, RUN_DIR,
-    list_raw_files(EXPERIMENT_DIR), list_samples(EXPERIMENT_DIR)
+    config, "search_space", MS_FILES_DIR, RUN_DIR,
+    list_raw_files(MS_FILES_DIR), list_samples(MS_FILES_DIR)
 )
 
 rule uniprot_hapiid_profiling_search:

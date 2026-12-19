@@ -189,10 +189,28 @@ config["diann_compat_probe_cmd"] = shlex.join(
 # instrument-index metadata DIA-NN needs in library-search mode; real runs
 # typically use .raw directly. Directory is named ms_files/ (not raw_files/)
 # because it may hold either format.
+#
+# ms_files_dir (optional) points at the MS files when they live elsewhere, e.g.
+# on another drive: absolute, or relative to the experiment directory. Unset,
+# it is <experiment>/input/ms_files. Use it instead of symlinking .raw files
+# into input/ms_files: DIA-NN's Thermo reader cannot open a .raw through a
+# symlink and silently skips it, which empties the search.
+MS_FILES_DIR = os.path.join(EXPERIMENT_DIR, config.get("ms_files_dir") or "input/ms_files")
+if not os.path.isdir(MS_FILES_DIR):
+    raise ValueError(f"MS files directory not found: {MS_FILES_DIR} (set ms_files_dir)")
+config["_ms_files_dir"] = MS_FILES_DIR
 RAW_FILEPATHS = (
-    glob.glob(os.path.join(EXPERIMENT_DIR, "input/ms_files/*.raw"))
-    + glob.glob(os.path.join(EXPERIMENT_DIR, "input/ms_files/*.mzML"))
+    glob.glob(os.path.join(MS_FILES_DIR, "*.raw"))
+    + glob.glob(os.path.join(MS_FILES_DIR, "*.mzML"))
 )
+_linked_raws = [p for p in RAW_FILEPATHS if p.lower().endswith(".raw") and os.path.islink(p)]
+if _linked_raws:
+    raise ValueError(
+        f"{len(_linked_raws)} .raw file(s) in {MS_FILES_DIR} are symlinks, e.g. "
+        f"{_linked_raws[0]}. DIA-NN cannot read Thermo .raw files through a symlink "
+        "and would silently search nothing. Set ms_files_dir to the directory that "
+        "holds the real files instead."
+    )
 # Get just the base filenames without extension for SAMPLES
 SAMPLES = []  # Initialize empty list
 for filepath in RAW_FILEPATHS:

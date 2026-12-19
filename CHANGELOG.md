@@ -8,6 +8,11 @@ config keys or output formats; check this file before upgrading mid-study.
 
 ### Added
 
+- `ms_files_dir` config key: the directory holding an experiment's MS files,
+  absolute or relative to the experiment dir (default `input/ms_files`). Use it when
+  the files live on another drive. The workflow now refuses to start when a `.raw`
+  file is a symlink, since DIA-NN cannot read a `.raw` through one and silently
+  searched nothing.
 - `uniprot_hapiid` search-space method: HAPiID (Stamboulian et al. 2021) on all of
   UniProtKB. Every entry is scanned with HAPiID's 77 marker profile HMMs (same
   profiles and E-value cutoff as `hapiid`), hits are rolled up to species and

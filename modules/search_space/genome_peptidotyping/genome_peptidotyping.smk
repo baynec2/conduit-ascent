@@ -5,6 +5,7 @@ import sys
 include: "../_shared/genome_cache.smk"
 
 EXPERIMENT_DIR = config["experiment_dir"]
+MS_FILES_DIR = config["_ms_files_dir"]  # resolved in Snakefile (ms_files_dir key)
 RUN_DIR = config["run_dir"]
 # User-provided genome FASTAs. Prefer input/genome_files/; fall back to the
 # legacy input/MAG_files/ name when present (deprecated).
@@ -20,15 +21,15 @@ from diann_staging import (
     stage3_symlink_commands,
 )
 
-RAW_FILEPATHS = list_raw_files(EXPERIMENT_DIR)
-SAMPLES = list_samples(EXPERIMENT_DIR)
+RAW_FILEPATHS = list_raw_files(MS_FILES_DIR)
+SAMPLES = list_samples(MS_FILES_DIR)
 
 # DIA-NN passes here only select organisms, so they may run on a subset of the
 # MS runs (search_space_run_subset); with none configured these are the
 # experiment's own ms_files dir and every run. See modules/_shared/run_subset.py.
 from run_subset import run_subset_inputs
 MS_DIR, RAW_FILEPATHS, SAMPLES = run_subset_inputs(
-    config, "search_space", EXPERIMENT_DIR, RUN_DIR, RAW_FILEPATHS, SAMPLES
+    config, "search_space", MS_FILES_DIR, RUN_DIR, RAW_FILEPATHS, SAMPLES
 )
 
 # Output directories for genome peptidotyping intermediate files.
@@ -447,7 +448,7 @@ if config.get("genome_peptidotyping_search_mode", "infinidia") == "standard":
             empirical_lib = os.path.join(GP_RESOURCE_DIR, "first_pass_empirical.parquet"),
             fasta = os.path.join(GP_SET_DIR, "effective_first_pass_database.fasta"),
             config_file = os.path.join(RUN_DIR,"config/peptidotyping_standard.cfg"),
-            raw = lambda w: raw_path_for_sample(EXPERIMENT_DIR, w.sample)
+            raw = lambda w: raw_path_for_sample(MS_FILES_DIR, w.sample)
         output:
             quant = os.path.join(GP_FIRST_QUANTS, "{sample}.quant")
         params:
@@ -657,7 +658,7 @@ if config.get("genome_peptidotyping_search_mode", "infinidia") == "standard":
             empirical_lib = os.path.join(GP_RESOURCE_DIR, "second_pass_empirical.parquet"),
             fasta = os.path.join(GP_RESOURCE_DIR, "second_pass_database.fasta"),
             config_file = os.path.join(RUN_DIR,"config/peptidotyping_standard.cfg"),
-            raw = lambda w: raw_path_for_sample(EXPERIMENT_DIR, w.sample)
+            raw = lambda w: raw_path_for_sample(MS_FILES_DIR, w.sample)
         output:
             quant = os.path.join(GP_SECOND_QUANTS, "{sample}.quant")
         params:

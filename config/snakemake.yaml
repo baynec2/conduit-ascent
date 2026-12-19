@@ -45,6 +45,12 @@ search_space_method: ncbi_taxonomy_id
 # key, so pointing it elsewhere passes the Snakefile's checks and then fails in
 # generate_qfeatures_from_diann_parquet. Treat it as fixed until that is fixed.
 sample_annotation: input/sample_annotation.txt
+# Directory holding the MS files (.raw/.mzML): absolute, or relative to the
+# experiment dir. null = input/ms_files. Point this at the real directory when
+# the files live on another drive; do not symlink .raw files into
+# input/ms_files: DIA-NN cannot read a .raw through a symlink, so the workflow
+# refuses to start when it finds one.
+ms_files_dir: null
 
 # --- Container images ---
 # Pinned by DIGEST, not by tag. Both halves of that matter:

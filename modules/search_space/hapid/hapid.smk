@@ -8,6 +8,7 @@ include: "../_shared/genome_cache.smk"
 # Paths
 # ==============================================================================
 EXPERIMENT_DIR  = config["experiment_dir"]
+MS_FILES_DIR = config["_ms_files_dir"]  # resolved in Snakefile (ms_files_dir key)
 RUN_DIR         = config["run_dir"]
 # User-provided genome FASTAs (hapid selects a subset of these). Prefer
 # input/genome_files/; fall back to the legacy input/MAG_files/ name (deprecated).
@@ -23,15 +24,15 @@ from diann_staging import (
     stage3_symlink_commands,
 )
 
-RAW_FILEPATHS = list_raw_files(EXPERIMENT_DIR)
-SAMPLES = list_samples(EXPERIMENT_DIR)
+RAW_FILEPATHS = list_raw_files(MS_FILES_DIR)
+SAMPLES = list_samples(MS_FILES_DIR)
 
 # DIA-NN passes here only select organisms, so they may run on a subset of the
 # MS runs (search_space_run_subset); with none configured these are the
 # experiment's own ms_files dir and every run. See modules/_shared/run_subset.py.
 from run_subset import run_subset_inputs
 MS_DIR, RAW_FILEPATHS, SAMPLES = run_subset_inputs(
-    config, "search_space", EXPERIMENT_DIR, RUN_DIR, RAW_FILEPATHS, SAMPLES
+    config, "search_space", MS_FILES_DIR, RUN_DIR, RAW_FILEPATHS, SAMPLES
 )
 # Three tiers of cacheability — see _shared/genome_cache.smk:
 #   HAPID_FGS_DIR    — per-genome (FragGeneScan FAA depends only on a single genome)
@@ -367,7 +368,7 @@ if config.get("hapid_search_mode", "standard") == "standard":
             empirical_lib = os.path.join(HAPID_OUT_ROOT, "marker_gene_empirical.parquet"),
             fasta = marker_gene_db_path,
             cfg = os.path.join(RUN_DIR,"config/diann_library_search_base.cfg"),
-            raw = lambda w: raw_path_for_sample(EXPERIMENT_DIR, w.sample)
+            raw = lambda w: raw_path_for_sample(MS_FILES_DIR, w.sample)
         output:
             quant = os.path.join(GENOME_HAPID_QUANTS, "{sample}.quant")
         params:

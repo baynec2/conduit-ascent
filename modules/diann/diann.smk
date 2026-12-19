@@ -3,6 +3,7 @@ import os
 import sys
 
 EXPERIMENT_DIR = config["experiment_dir"]
+MS_FILES_DIR = config["_ms_files_dir"]  # resolved in Snakefile (ms_files_dir key)
 RUN_DIR = config["run_dir"]
 
 sys.path.insert(0, os.path.join(workflow.basedir, "modules", "_shared"))
@@ -13,15 +14,15 @@ from diann_staging import (
     stage3_symlink_commands,
 )
 
-RAW_FILEPATHS = list_raw_files(EXPERIMENT_DIR)
-SAMPLES = list_samples(EXPERIMENT_DIR)
+RAW_FILEPATHS = list_raw_files(MS_FILES_DIR)
+SAMPLES = list_samples(MS_FILES_DIR)
 
 # Stage 1 only builds the empirical library, so it may read a subset of the runs
 # (diann_empirical_lib_subset); stages 2 and 3 always search and quantify every
 # run. With no subset configured this is the experiment's ms_files dir.
 from run_subset import run_subset_inputs
 EMPIRICAL_LIB_MS_DIR, _, _ = run_subset_inputs(
-    config, "diann_empirical_lib", EXPERIMENT_DIR, RUN_DIR, RAW_FILEPATHS, SAMPLES
+    config, "diann_empirical_lib", MS_FILES_DIR, RUN_DIR, RAW_FILEPATHS, SAMPLES
 )
 
 DIANN_OUT = os.path.join(RUN_DIR, "diann_output")
@@ -116,7 +117,7 @@ if config.get("diann_search_mode", "standard") == "standard":
             empirical_lib = os.path.join(DIANN_OUT, "empirical.parquet"),
             fasta = os.path.join(RUN_DIR,"database_resources/database.fasta"),
             config_file = os.path.join(RUN_DIR,"config/run_diann.cfg"),
-            raw = lambda w: raw_path_for_sample(EXPERIMENT_DIR, w.sample)
+            raw = lambda w: raw_path_for_sample(MS_FILES_DIR, w.sample)
         output:
             quant = os.path.join(DIANN_QUANTS, "{sample}.quant")
         params:
@@ -150,7 +151,7 @@ if config.get("diann_search_mode", "standard") == "standard":
             empirical_lib = os.path.join(DIANN_OUT, "empirical.parquet"),
             fasta = os.path.join(RUN_DIR,"database_resources/database.fasta"),
             config_file = os.path.join(RUN_DIR,"config/run_diann.cfg"),
-            raw_files_dir = os.path.join(EXPERIMENT_DIR,"input/ms_files")
+            raw_files_dir = MS_FILES_DIR
         output:
             diann_stats = os.path.join(DIANN_OUT, "diann.stats.tsv"),
             diann_parquet = os.path.join(DIANN_OUT, "diann.parquet")
@@ -188,7 +189,7 @@ else:  # infinidia — monolithic, see comment above
 
     rule run_diann_monolithic:
         input:
-            raw_files_dir = os.path.join(EXPERIMENT_DIR,"input/ms_files"),
+            raw_files_dir = MS_FILES_DIR,
             fasta = os.path.join(RUN_DIR,"database_resources/database.fasta"),
             config_file = os.path.join(RUN_DIR,"config/run_diann.cfg")
         output:
